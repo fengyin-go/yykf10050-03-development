@@ -3,6 +3,8 @@ from __future__ import annotations
 
 from typing import Any
 
+from app.scenario import build_initial_state
+
 SEED_ROWS: dict[str, list[dict[str, Any]]] = {
     "contract": [{'id': 1,
   'status': '草稿',
@@ -393,7 +395,21 @@ SEED_ROWS: dict[str, list[dict[str, Any]]] = {
   '目标版本': '版本比对样例3',
   '差异摘要': '版本比对样例3',
   '负责人': '版本比对样例3',
-  '附注': '版本比对样例3'}],
+  '附注': '版本比对样例3'},
+ {'id': 4,
+  'status': '待确认',
+  'pending': True,
+  'abnormal': False,
+  '比对编号': 'COMP-DIFF-2026-001',
+  '源版本号': '甲版',
+  '目标版本': '乙版',
+  '差异摘要': '赔偿条款拆分定位：甲版正文「无条件赔偿」整体移至乙版附件一（原文保留、高风险），'
+             '乙版正文第8.1条改写为「协商补充」（中风险）；同一旧句对应正文与附件多段依据。',
+  '负责人': '林复核',
+  '附注': '版本对照视图与差异定位单 DL-2026-001 的来源比对单；从本列表可发起版本对照复核。',
+  'sheet_id': 'DL-2026-001',
+  'contract_id': 'HT-2026-0317',
+  'scenario_key': 'compensation-split'}],
     "statute": [{'id': 1,
   'status': '草稿',
   'pending': True,
@@ -605,3 +621,7 @@ SEED_ROWS: dict[str, list[dict[str, Any]]] = {
   '负责人': '审核报告样例3',
   '附注': '审核报告样例3'}]
 }
+
+# 版本对照复核场景：甲/乙/丙版本、旧句映射、正文与附件分段依据、差异定位单。
+# 该键在 store.modules 中以单行 bundle 形式持久化，由 VersionReviewService 编排。
+SEED_ROWS["version_review_state"] = [build_initial_state()]

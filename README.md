@@ -77,3 +77,36 @@ npm run dev
 - 各模块的校验和状态流转位于对应的服务文件中。
 - 列表接口统一返回 `{ items, total, page, size }`，动作接口统一返回 `{ ok, message }`。
 - 状态流转只允许在 `app/services` 里改，路由层不做业务判断。
+
+## 版本对照复核（修订条款依据对照）
+
+版本比对模块在通用清单之外提供了独立的版本对照视图（前端 `/compare` 结果列表页 →
+「版本对照 / 发起复核」或「打开版本对照视图」，视图路由 `/compare/version`），
+后端由 `app/scenario.py`（甲/乙/丙版场景与对照/核对纯逻辑）、
+`app/services/version_review.py`（差异定位单与分段复核用例）、
+`app/routers/version_review.py`（`/api/version-review/*`）实现，
+场景数据随 `app/seed.py` 写入 `version_review_state` 存储键。
+
+业务主线与验收脚本一致：
+
+1. 甲版旧句 `OLD-COMP-01`「无条件赔偿」在乙版拆分：原文整体移入附件一
+   `SEG-B-ATT-01`（移动原文，保留高风险旧等级，可经
+   `POST /segments/{id}/restore-original` 取回移动前原文）；正文第 8.1 条改写为
+   「协商补充」`SEG-B-BODY-01`（新段，本次中风险）；正文第 8.2 条
+   `SEG-B-BODY-02` 是另一段含「赔偿」的条款。
+2. `GET /api/version-review/mapping` 以旧句为锚点聚合正文/附件各新段的
+   对应依据（模型/关键词/法规/同源对照）与各自风险等级。
+3. `POST /segments/{segment_id}/assign` 只改变被指派段的复核状态，
+   同批其他正文段保持不动，并幂等镜像到通用 `review` 模块。
+4. 旧差异定位单 `DL-2026-001` 绑定所选正文段 `SEG-B-BODY-01`，
+   签字请求在途时 `POST /attachments/late-arrive` 补入迟到附件
+   `SEG-B-ATT-LATE`（同一旧句的另一条高风险同级证据），映射版本 r1→r2；
+   此后 `POST /sheets/{id}/sign` 经依据核对返回
+   `ok:false, reason_code:"CORRESPONDENCE_CHANGED"` 与可读原因，单据置为「核对失败」。
+5. `POST /sheets/{id}/reopen` 重开差异单：原意见与适用段仍锁定所选正文段
+   （改指附件会被拒绝），冻结依据刷新到当前映射；再次 `sign` 成功，
+   结论指明适用的拆分段落，并把乙版正文原文与旧等级冻结为复核快照。
+6. `POST /versions/add-c` 新增丙版；`GET /reviews/{review_id}/lookback`
+   只返回不可变的乙版冻结快照，丙版加入后回查内容不变。
+7. `POST /api/version-review/reset` 可把场景恢复到甲→乙初始状态用于重放；
+   完整脚本化验收见 `backend/tests/test_version_compare.py`（17 项测试全套通过）。
